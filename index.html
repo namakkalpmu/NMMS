@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NMMS Full Test Result Performances</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1e1b4b;background:linear-gradient(160deg,#ede9fe 0%,#e0f2fe 50%,#dcfce7 100%) fixed}
+.w{max-width:900px;margin:0 auto;padding:20px}
+header{background:linear-gradient(135deg,#4f46e5,#7c3aed 50%,#06b6d4);color:#fff;border-radius:16px;padding:24px 26px;margin-bottom:20px;box-shadow:0 6px 18px rgba(79,70,229,.28)}
+h1{margin:0 0 6px;font-size:28px;font-weight:600}header p{margin:0}
+form{display:flex;flex-wrap:wrap;gap:10px;background:#fff;border-radius:14px;padding:16px;box-shadow:0 2px 10px rgba(79,70,229,.15);margin-bottom:12px}
+label{flex:1 1 100%;font-size:13px;color:#475569}
+input{flex:1 1 200px;min-width:0;padding:10px 12px;font-size:18px;border:1px solid #c7d2fe;border-radius:8px;font-variant-numeric:tabular-nums}
+button{padding:10px 20px;font-size:16px;font-weight:600;border:0;border-radius:8px;color:#fff;background:linear-gradient(135deg,#7c3aed,#4f46e5);cursor:pointer}
+#msg{min-height:1.4em;margin:8px 0 16px;color:#475569}#msg.bad{color:#b91c1c}
+.card{background:#fff;border-top:5px solid #7c3aed;border-radius:12px;padding:20px;margin-bottom:16px;box-shadow:0 2px 10px rgba(79,70,229,.15)}
+.profile{border-top-color:#f59e0b;background:linear-gradient(135deg,#fffbeb,#fff)}
+.nm{margin:0 0 4px;font-size:26px;font-weight:600;overflow-wrap:anywhere}
+.ln{margin:0;color:#475569;overflow-wrap:anywhere}
+.badge{display:inline-block;margin-left:10px;padding:3px 12px;border-radius:999px;font-size:15px;font-weight:600;vertical-align:middle;background:#fef3c7;border:1px solid #f59e0b;color:#92400e}
+.badge.g{background:#dcfce7;border-color:#16a34a;color:#166534}.badge.r{background:#fee2e2;border-color:#dc2626;color:#991b1b}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:16px}
+.tile{border-radius:12px;padding:14px 18px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.tile:nth-child(1){background:#c7d2fe}.tile:nth-child(2){background:#a7f3d0}.tile:nth-child(3){background:#fde68a}
+.k,.u{font-size:13px;color:#334155}.v{font-size:30px;font-weight:600;font-variant-numeric:tabular-nums}
+h2{margin:0 0 10px;font-size:18px;color:#4338ca}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+th{background:#4f46e5;color:#fff;font-size:13px}tbody tr:nth-child(odd){background:#eef2ff}tbody tr:nth-child(even){background:#f0fdf4}td.mu{color:#64748b}
+.lg{display:flex;gap:16px;font-size:13px;color:#475569;margin-bottom:6px}.lg i{display:inline-block;width:18px;border-top:3px solid #4f46e5;margin-right:6px;vertical-align:middle}.lg i.d{border-top:3px dashed #94a3b8}
+svg{display:block;width:100%;height:auto}
+.note{font-size:13px;color:#475569}.hide{display:none}
+</style></head><body><div class="w">
+<header><h1>NMMS Full Test Result Performances</h1><p>Enter your EMIS number to see your MAT, SAT and total marks in all five full tests.</p></header>
+<form id="f"><label for="e">EMIS number</label><input id="e" inputmode="numeric" autocomplete="off" placeholder="10-digit EMIS number"><button>Find my results</button></form>
+<p id="msg">Type your EMIS number above to see your results.</p>
+<div id="res" class="hide">
+<section class="card profile"><h2 class="nm" id="nm" style="color:#1e1b4b"></h2><p class="ln" id="ln"></p></section>
+<section class="tiles" id="tiles"></section>
+<section class="card"><h2>Your marks, test by test</h2><div class="tw"><table><thead><tr><th>Test</th><th>MAT /90</th><th>SAT /90</th><th>Total /180</th><th>%</th><th>District rank</th><th>District avg %</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section class="card"><h2>Total % in each test compared with the district average</h2><div class="lg"><span><i></i>You</span><span><i class="d"></i>District average</span></div><div id="chart"></div></section>
+</div>
+<p class="note">Marks come from the five full-test response sheets. A rank counts students who wrote both papers of that test. If your EMIS is not found, check the number you typed in the test form.</p>
+</div>
+<script>
+var $=function(i){return document.getElementById(i)},D=null;
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+async function hash(e){var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('nmms-ns|'+e));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('').slice(0,20)}
+function msg(t,bad){var m=$('msg');m.textContent=t;m.className=bad?'bad':''}
+$('f').addEventListener('submit',async function(ev){
+ ev.preventDefault();var q=$('e').value.replace(/\D/g,'');$('res').className='hide';
+ if(!q){msg('Type your EMIS number above to see your results.');return}
+ msg('Loading results…');
+ try{
+  if(!D)D=await (await fetch('district.json')).json();
+  var r=await fetch('d/'+await hash(q)+'.json');
+  if(!r.ok){msg('No results found for EMIS '+q+'. Please check the number.',1);return}
+  show(await r.json());msg('Showing results for EMIS '+q+'.');
+ }catch(x){msg('Results could not be loaded. Please try again later.',1)}
+});
+function show(r){
+ $('res').className='';
+ var nm=$('nm');nm.textContent=r.name;
+ if(r.at!=null){var p=r.at/180*100,m=p>=70?['🏆 Outstanding!','g']:p>=60?['🌟 Excellent work!','g']:p>=50?['👏 Need to go 60% above','']:p>=40?['👍 More effort!','']:['💪 Keep practising!','r'];nm.appendChild(el('span','badge '+m[1],m[0]))}
+ $('ln').textContent=r.school+' · '+r.union+' block · '+r.medium+' medium · EMIS '+r.emis;
+ var t=$('tiles');t.replaceChildren();
+ function tile(k,v,u){var d=el('div','tile');d.appendChild(el('div','k',k));d.appendChild(el('div','v',v));d.appendChild(el('div','u',u));t.appendChild(d)}
+ tile('Tests attended',r.nt,'out of 5 full tests');
+ if(r.at!=null)tile('Average total',r.at,'out of 180');
+ if(r.bt!=null)tile('Best total',r.bt,'out of 180, in test '+r.bn);
+ var tb=$('rows');tb.replaceChildren();
+ for(var i=1;i<=5;i++){var k='t'+i,has=r[k+'t']!=null,ds=D[i-1],tr=el('tr');
+  tr.appendChild(el('td',null,'Test '+i));
+  ['m','s','t','p'].forEach(function(f){var v=r[k+f];tr.appendChild(el('td',has?'':'mu',v==null?'—':v))});
+  tr.appendChild(el('td',has?'':'mu',r[k+'r']!=null?r[k+'r']+' of '+ds.n:(has?'—':'Not attended')));
+  tr.appendChild(el('td',null,ds.avgp));tb.appendChild(tr)}
+ chart(r);
+}
+function chart(r){
+ var W=640,H=260,L=40,R=20,T=24,B=34,vals=[];
+ for(var i=1;i<=5;i++){if(r['t'+i+'p']!=null)vals.push(r['t'+i+'p']);vals.push(D[i-1].avgp)}
+ var mx=Math.max(60,Math.ceil((Math.max.apply(null,vals)+8)/10)*10);
+ function x(i){return L+(i-1)*(W-L-R)/4}function y(v){return H-B-(v/mx)*(H-B-T)}
+ var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Line chart of your total percentage per test against the district average">';
+ for(var g=0;g<=mx;g+=10)s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(g)+'" y2="'+y(g)+'" stroke="#e2e8f0"/><text x="'+(L-6)+'" y="'+(y(g)+4)+'" text-anchor="end" font-size="12" fill="#475569">'+g+'%</text>';
+ for(i=1;i<=5;i++)s+='<text x="'+x(i)+'" y="'+(H-10)+'" text-anchor="middle" font-size="12" fill="#475569">Test '+i+'</text>';
+ var dp=[],mp=[];
+ for(i=1;i<=5;i++){dp.push(x(i)+','+y(D[i-1].avgp));if(r['t'+i+'p']!=null)mp.push([i,r['t'+i+'p']])}
+ s+='<polyline points="'+dp.join(' ')+'" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>';
+ s+='<polyline points="'+mp.map(function(p){return x(p[0])+','+y(p[1])}).join(' ')+'" fill="none" stroke="#4f46e5" stroke-width="3"/>';
+ mp.forEach(function(p){s+='<circle cx="'+x(p[0])+'" cy="'+y(p[1])+'" r="5" fill="#4f46e5"/><text x="'+x(p[0])+'" y="'+(y(p[1])-10)+'" text-anchor="middle" font-size="12" fill="#1e1b4b">'+p[1]+'</text>'});
+ $('chart').innerHTML=s+'</svg>';
+}
+</script></body></html>
